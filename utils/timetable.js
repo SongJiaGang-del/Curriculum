@@ -114,6 +114,36 @@ export function removeCourseFromActive(courseId) {
 	saveSchedules(schedules)
 }
 
+export function updateCourseInActive(courseId, partial = {}) {
+	const schedules = getSchedules()
+	const active = schedules.find(s => s.id === getActiveScheduleId())
+	const index = active?.courses?.findIndex(c => c.id === courseId) ?? -1
+	if (index < 0) return null
+	const previous = active.courses[index]
+	const updated = { ...previous }
+	for (const key of ['name', 'teacher', 'room']) {
+		if (Object.prototype.hasOwnProperty.call(partial, key)) updated[key] = String(partial[key] ?? '').trim()
+	}
+	for (const key of ['day', 'startSection', 'endSection']) {
+		if (Object.prototype.hasOwnProperty.call(partial, key)) updated[key] = Number(partial[key])
+	}
+	if (!updated.name || !Number.isInteger(updated.day) || updated.day < 1 || updated.day > 7
+		|| !Number.isInteger(updated.startSection) || updated.startSection < 1
+		|| !Number.isInteger(updated.endSection) || updated.endSection < updated.startSection) {
+		throw new Error('课程名称、星期或节次无效')
+	}
+	if (Object.prototype.hasOwnProperty.call(partial, 'weeks')) {
+		if (!Array.isArray(partial.weeks) || partial.weeks.some(w => !Number.isInteger(Number(w)) || Number(w) < 1 || Number(w) > 60)) {
+			throw new Error('周次必须为1-60之间的整数')
+		}
+		updated.weeks = normalizeWeeks(partial.weeks)
+	}
+	active.courses[index] = updated
+	active.updatedAt = new Date().toISOString()
+	saveSchedules(schedules)
+	return updated
+}
+
 export function getCourseColor(name) {
 	// 通过课程名 hash 成稳定颜色
 	const palette = [
@@ -124,10 +154,21 @@ export function getCourseColor(name) {
 		'#16a34a',
 		'#0891b2',
 		'#b45309',
-		'#4f46e5'
+		'#4f46e5',
+		'#0f766e',
+		'#be123c',
+		'#ca8a04',
+		'#475569',
+		'#059669',
+		'#c026d3',
+		'#dc2626',
+		'#0d9488'
 	]
-	let h = 0
-	for (let i = 0; i < (name || '').length; i++) h = (h * 31 + name.charCodeAt(i)) >>> 0
+	let h = 5381
+	for (let i = 0; i < (name || '').length; i++) {
+		h = ((h << 5) + h) ^ name.charCodeAt(i)
+		h = h >>> 0
+	}
 	return palette[h % palette.length]
 }
 
@@ -135,7 +176,7 @@ export function normalizeWeeks(weeks) {
 	const set = new Set()
 		; (Array.isArray(weeks) ? weeks : []).forEach(w => {
 			const n = Number(w)
-			if (Number.isFinite(n) && n >= 1 && n <= 60) set.add(n)
+			if (Number.isInteger(n) && n >= 1 && n <= 60) set.add(n)
 		})
 	return Array.from(set).sort((a, b) => a - b)
 }

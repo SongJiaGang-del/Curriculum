@@ -22,6 +22,12 @@
             }
         }
     },
+    "scripts": {
+        "test": "node --experimental-vm-modules tests/utils-regression.mjs && node --test tests/settings-storage.test.mjs tests/homepage-boundaries.test.mjs tests/import-validation.test.mjs tests/course-list-parser.test.mjs tests/import-bridge.test.mjs"
+    },
+    "dependencies": {
+        "xlsx": "https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz"
+    },
     "uni_modules": {
         "dependencies": [],
         "encrypt": []

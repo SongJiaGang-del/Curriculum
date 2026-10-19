@@ -5,39 +5,57 @@ function parseISODate(s) {
 	const m = s.match(/^(\d{4})-(\d{2})-(\d{2})$/)
 	if (!m) return null
 	const d = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]))
-	if (Number.isNaN(d.getTime())) return null
+	if (Number.isNaN(d.getTime()) || d.getFullYear() !== Number(m[1]) || d.getMonth() !== Number(m[2]) - 1 || d.getDate() !== Number(m[3])) return null
 	return d
+}
+
+function startOfDay(d) {
+	return new Date(d.getFullYear(), d.getMonth(), d.getDate())
+}
+
+function calendarDay(d) {
+	return Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 86400000
 }
 
 export function getEffectiveToday() {
 	const KEYS = getKeys()
 	const calibrated = getStorage(KEYS.calibratedDate, '')
 	const cd = parseISODate(calibrated)
-	return cd || new Date()
+	if (!cd) return new Date()
+
+	const today = startOfDay(new Date())
+	let base = parseISODate(getStorage(KEYS.calibratedBaseDate, ''))
+	if (!base) {
+		base = cd.getTime() <= today.getTime() ? cd : today
+		setStorage(KEYS.calibratedBaseDate, toISODate(base))
+	}
+	const baseDay = startOfDay(base)
+	const diffDays = calendarDay(today) - calendarDay(baseDay)
+	return new Date(cd.getFullYear(), cd.getMonth(), cd.getDate() + diffDays)
 }
 
 export function getTermStartDate() {
+	const KEYS = getKeys()
+
 	// 优先读当前活动课表的 termStart
 	try {
-		var KEYS = getKeys()
-		var schedules = getStorage(KEYS.schedules, [])
-		var activeId = getStorage(KEYS.activeScheduleId, '')
+		const schedules = getStorage(KEYS.schedules, [])
+		const activeId = getStorage(KEYS.activeScheduleId, '')
 		if (activeId) {
-			var active = schedules.find(function(s) { return s.id === activeId })
-			if (active && active.termStart) {
-				return new Date(active.termStart)
-			}
+			const active = schedules.find(function(s) { return s.id === activeId })
+			const date = active && parseISODate(active.termStart)
+			if (date) return date
 		}
 	} catch (e) {}
 
 	// 兜底：读全局的
-	var KEYS = getKeys()
-	var ts = getStorage(KEYS.termStart, '')
-	if (ts) return new Date(ts)
+	const ts = getStorage(KEYS.termStart, '')
+	const globalDate = parseISODate(ts)
+	if (globalDate) return globalDate
 
 	// 默认：本学期大概开始日期
-	var now = new Date()
-	var month = now.getMonth()
+	const now = new Date()
+	const month = now.getMonth()
 	if (month >= 7) {
 		return new Date(now.getFullYear(), 8, 1) // 9月1日
 	} else {
@@ -46,25 +64,27 @@ export function getTermStartDate() {
 }
 
 export function setTermStartDate(iso) {
+	if (!parseISODate(iso)) throw new Error('请选择有效的学期开始日期')
 	const KEYS = getKeys()
 	setStorage(KEYS.termStart, iso)
 }
 
 export function setCalibratedDate(iso) {
+	if (!parseISODate(iso)) throw new Error('请选择有效的校准日期')
 	const KEYS = getKeys()
 	setStorage(KEYS.calibratedDate, iso)
+	setStorage(KEYS.calibratedBaseDate, isoToday())
 }
 
 export function clearCalibratedDate() {
 	const KEYS = getKeys()
 	setStorage(KEYS.calibratedDate, '')
+	setStorage(KEYS.calibratedBaseDate, '')
 }
 
 export function calcWeekNo(targetDate, termStartDate) {
-	const t0 = new Date(termStartDate.getFullYear(), termStartDate.getMonth(), termStartDate.getDate()).getTime()
-	const t1 = new Date(targetDate.getFullYear(), targetDate.getMonth(), targetDate.getDate()).getTime()
-	const diffDays = Math.floor((t1 - t0) / 86400000)
-	return Math.max(1, Math.floor(diffDays / 7) + 1)
+	const diffDays = calendarDay(targetDate) - calendarDay(termStartDate)
+	return Math.floor(diffDays / 7) + 1
 }
 
 export function getWeekdayCN(d) {
@@ -74,5 +94,9 @@ export function getWeekdayCN(d) {
 
 export function isoToday() {
 	return toISODate(new Date())
+}
+
+export function toISODateOnly(d) {
+	return toISODate(d)
 }
 
