@@ -1,0 +1,32 @@
+/* 颜色只在这里定义。浅色是练习本，深色是黑板；绿色取自教室的搪瓷门牌，红色只给“现在”。 */
+@font-face {
+	font-family: 'Curriculum Sans';
+	src: url('@/static/fonts/curriculum-sans.woff2') format('woff2');
+	font-weight: 400 700;
+	font-display: swap;
+}
+
+page, .app {
+	--bg: #f4f6f3; --surface: #ffffff; --sunken: #e9eeea; --line: #dce3de; --line-strong: #c3cec7;
+	--ink: #18231f; --muted: #57645e; --brand: #0f5b45; --on-brand: #ffffff; --brand-soft: #dcebe4;
+	--now: #c8402f; --now-soft: #f9e4e0; --warn: #7a5200; --warn-soft: #fbefd0;
+	--plate: #0f5b45; --plate-ink: #f4faf6; --plate-muted: #b4d3c6; --plate-line: rgba(244, 250, 246, .55);
+	--mask: rgba(16, 26, 22, .46); --shadow: 0 10px 34px rgba(16, 40, 30, .16);
+}
+.app.dark {
+	--bg: #121c19; --surface: #1a2723; --sunken: #24332e; --line: #2a3a35; --line-strong: #3f534c;
+	--ink: #e6eee9; --muted: #9db0a7; --brand: #7fcdb0; --on-brand: #0d2119; --brand-soft: #1f3d33;
+	--now: #f0836f; --now-soft: #43241f; --warn: #ecc878; --warn-soft: #3c3018;
+	--plate: #17694f; --plate-ink: #f1f9f5; --plate-muted: #b9dccd; --plate-line: rgba(241, 249, 245, .42);
+	--mask: rgba(4, 9, 7, .64); --shadow: 0 12px 36px rgba(0, 0, 0, .5);
+}
+
+/* 课程的八种颜色：底色与同色系深字。 */
+$fills: #cfe5da, #d3e1f0, #f6e1b5, #f4d3c8, #e4d8ec, #cbe6e8, #e0e6c0, #f2d3de;
+$inks: #17503c, #1f4870, #6b4a0c, #7c3222, #573a70, #12525a, #4a5518, #7a2c4c;
+$dark-fills: #24493c, #263f58, #4f3e1b, #54302a, #43344f, #1f474c, #3e4522, #4f2c3b;
+$dark-inks: #bfe6d5, #c4dcf4, #f3dba6, #f6cbbf, #e2d0ef, #b9e3e7, #dbe3ae, #f4c9d8;
+@for $i from 1 through 8 {
+	.tone#{$i - 1} { --fill: #{nth($fills, $i)}; --text: #{nth($inks, $i)}; }
+	.dark .tone#{$i - 1} { --fill: #{nth($dark-fills, $i)}; --text: #{nth($dark-inks, $i)}; }
+}

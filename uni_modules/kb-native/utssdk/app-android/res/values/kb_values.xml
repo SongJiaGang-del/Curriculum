@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+	<string name="kb_widget_next">下一节课</string>
+	<string name="kb_widget_today">今天的课</string>
+	<string name="kb_widget_next_hint">下一节课去哪间教室</string>
+	<string name="kb_widget_today_hint">下一节课和接下来的安排</string>
+	<color name="kb_plate">#0F5B45</color>
+	<color name="kb_plate_line">#8CF4FAF6</color>
+	<color name="kb_plate_ink">#F4FAF6</color>
+	<color name="kb_plate_muted">#B4D3C6</color>
+	<color name="kb_surface">#FFFFFF</color>
+	<color name="kb_ink">#18231F</color>
+	<color name="kb_muted">#57645E</color>
+</resources>
