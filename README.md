@@ -6,6 +6,10 @@
 | --- | --- | --- |
 | <img src="docs/week.jpg" width="240" alt="按周显示的课表"> | <img src="docs/today.jpg" width="240" alt="今日页显示正在上的课和教室"> | <img src="docs/dark.jpg" width="240" alt="深色模式下的课表"> |
 
+| 选学校导入 | 更新前核对改动 | 课程详情 |
+| --- | --- | --- |
+| <img src="docs/import.jpg" width="240" alt="导入课表页，列出支持的学校和其他导入方式"> | <img src="docs/review.jpg" width="240" alt="核对课表页，列出有变化、新增和将删除的课"> | <img src="docs/course.jpg" width="240" alt="课程详情，显示教室、时间、老师和上课周次"> |
+
 截图里的课程是虚构的。
 
 ## 功能
