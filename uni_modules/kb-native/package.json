@@ -1,0 +1,9 @@
+{
+	"id": "kb-native",
+	"displayName": "课表原生功能",
+	"version": "1.0.0",
+	"description": "课表提醒专用日历、桌面小组件、文件读写（仅 Android）",
+	"engines": { "HBuilderX": "^4.25" },
+	"dcloudext": { "type": "uts" },
+	"uni_modules": { "dependencies": [], "encrypt": [], "platforms": { "client": { "App": { "app-android": "y", "app-ios": "n" } } } }
+}

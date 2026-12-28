@@ -3,8 +3,19 @@
 		{
 			"path": "pages/index/index",
 			"style": {
-				"navigationBarTitleText": "课表",
-				"navigationStyle": "custom"
+				"navigationBarTitleText": "课表"
+			}
+		},
+		{
+			"path": "pages/course/edit",
+			"style": {
+				"navigationBarTitleText": "课程"
+			}
+		},
+		{
+			"path": "pages/schedule/list",
+			"style": {
+				"navigationBarTitleText": "我的课表"
 			}
 		},
 		{
@@ -14,27 +25,64 @@
 			}
 		},
 		{
-			"path": "pages/import/webview",
+			"path": "pages/import/paste",
 			"style": {
-				"navigationBarTitleText": "教务系统登录",
-				"app-plus": {
-				      "scrollIndicator": "none",
-				      "bounce": "none"
-				    }
+				"navigationBarTitleText": "粘贴内容"
 			}
 		},
 		{
-			"path": "pages/setting/setting",
+			"path": "pages/import/webview",
 			"style": {
-				"navigationBarTitleText": "设置"
+				"navigationBarTitleText": "教务系统"
+			}
+		},
+		{
+			"path": "pages/import/review",
+			"style": {
+				"navigationBarTitleText": "核对课表"
+			}
+		},
+		{
+			"path": "pages/settings/term",
+			"style": {
+				"navigationBarTitleText": "开学日期与周次"
+			}
+		},
+		{
+			"path": "pages/settings/times",
+			"style": {
+				"navigationBarTitleText": "上课时间"
+			}
+		},
+		{
+			"path": "pages/settings/remind",
+			"style": {
+				"navigationBarTitleText": "上课提醒"
+			}
+		},
+		{
+			"path": "pages/settings/widget",
+			"style": {
+				"navigationBarTitleText": "桌面小组件"
+			}
+		},
+		{
+			"path": "pages/settings/backup",
+			"style": {
+				"navigationBarTitleText": "备份与恢复"
 			}
 		}
 	],
 	"globalStyle": {
-		"navigationBarTextStyle": "black",
+		"navigationStyle": "custom",
+		"navigationBarTextStyle": "@navText",
 		"navigationBarTitleText": "课表",
-		"navigationBarBackgroundColor": "#F6F7FB",
-		"backgroundColor": "#F6F7FB"
+		"navigationBarBackgroundColor": "@bg",
+		"backgroundColor": "@bg",
+		"app-plus": {
+			"bounce": "none",
+			"scrollIndicator": "none"
+		}
 	},
 	"uniIdRouter": {}
 }

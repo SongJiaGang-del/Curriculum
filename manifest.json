@@ -2,13 +2,14 @@
     "name" : "Curriculum",
     "appid" : "__UNI__A021D61",
     "description" : "",
-    "versionName" : "2.0.0",
-    "versionCode" : "100",
+    "versionName" : "3.0.0",
+    "versionCode" : "300",
     "transformPx" : false,
     "app-plus" : {
         "statusbar" : {
+            "immersed" : "supportedDevice",
             "style" : "dark",
-            "background" : "#F6F7FB"
+            "background" : "#F4F6F3"
         },
         "usingComponents" : true,
         "nvueStyleCompiler" : "uni-app",
@@ -26,21 +27,10 @@
         "distribute" : {
             "android" : {
                 "permissions" : [
-                    "<uses-permission android:name=\"android.permission.CHANGE_NETWORK_STATE\"/>",
-                    "<uses-permission android:name=\"android.permission.MOUNT_UNMOUNT_FILESYSTEMS\"/>",
-                    "<uses-permission android:name=\"android.permission.VIBRATE\"/>",
-                    "<uses-permission android:name=\"android.permission.READ_LOGS\"/>",
-                    "<uses-permission android:name=\"android.permission.ACCESS_WIFI_STATE\"/>",
-                    "<uses-feature android:name=\"android.hardware.camera.autofocus\"/>",
+                    "<uses-permission android:name=\"android.permission.INTERNET\"/>",
                     "<uses-permission android:name=\"android.permission.ACCESS_NETWORK_STATE\"/>",
-                    "<uses-permission android:name=\"android.permission.CAMERA\"/>",
-                    "<uses-permission android:name=\"android.permission.GET_ACCOUNTS\"/>",
-                    "<uses-permission android:name=\"android.permission.READ_PHONE_STATE\"/>",
-                    "<uses-permission android:name=\"android.permission.CHANGE_WIFI_STATE\"/>",
-                    "<uses-permission android:name=\"android.permission.WAKE_LOCK\"/>",
-                    "<uses-permission android:name=\"android.permission.FLASHLIGHT\"/>",
-                    "<uses-feature android:name=\"android.hardware.camera\"/>",
-                    "<uses-permission android:name=\"android.permission.WRITE_SETTINGS\"/>"
+                    "<uses-permission android:name=\"android.permission.READ_CALENDAR\"/>",
+                    "<uses-permission android:name=\"android.permission.WRITE_CALENDAR\"/>"
                 ]
             },
             "ios" : {
@@ -88,7 +78,9 @@
                 },
                 "iosStyle" : "common"
             }
-        }
+        },
+        "darkmode" : true,
+        "themeLocation" : "theme.json"
     },
     "quickapp" : {},
     "mp-weixin" : {
@@ -110,5 +102,13 @@
     "uniStatistics" : {
         "enable" : false
     },
-    "vueVersion" : "3"
+    "vueVersion" : "3",
+    "h5" : {
+        "title" : "课表",
+        "darkmode" : true,
+        "themeLocation" : "theme.json",
+        "router" : {
+            "mode" : "hash"
+        }
+    }
 }

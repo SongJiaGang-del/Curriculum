@@ -1,0 +1,33 @@
+import Context from 'android.content.Context'
+
+function context() : Context {
+	return UTSAndroid.getAppContext()!
+}
+
+/** 用 rows（JSON 数组）换掉课表日历里的全部日程；成功返回 ok:条数，失败返回 error:原因，原有日程不变。 */
+export function syncCalendar(rows : string, lead : number) : string {
+	return CourseCalendar.sync(context(), rows, lead.toInt())
+}
+
+/** 删除整个课表日历，返回还剩多少条没删掉。 */
+export function clearCalendar() : number {
+	return CourseCalendar.clear(context())
+}
+
+export function saveWidget(text : string) : void {
+	CourseWidget.save(context(), text)
+}
+
+/** kind：next 或 today。桌面不支持直接添加时返回 false。 */
+export function pinWidget(kind : string) : boolean {
+	return CourseWidget.pin(context(), kind)
+}
+
+/** 读取文件选择器返回的文件，Base64；读不出来时返回空串。 */
+export function readDocument(uri : string) : string {
+	return Documents.read(context(), uri)
+}
+
+export function writeDocument(uri : string, text : string) : boolean {
+	return Documents.write(context(), uri, text)
+}

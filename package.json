@@ -1,35 +1,12 @@
 {
-    "id": "nutpi-utils",
-    "name": "nutpi-utils",
-    "displayName": "nutpi-utils",
-    "version": "1.0.1",
-    "description": "支持鸿蒙的拨打电话，发短信、退出应用、电量获取等功能",
-    "keywords": [
-        "\"鸿蒙\"",
-        "\"电量获取\"",
-        "\"拨打电话\"",
-        "\"发短信\"",
-        "\"退出应用\""
-    ],
-    "dcloudext": {
-        "type": "component-vue",
-        "sale": {
-            "regular": {
-                "price": "0.00"
-            },
-            "sourcecode": {
-                "price": "0.00"
-            }
-        }
-    },
-    "scripts": {
-        "test": "node --experimental-vm-modules tests/utils-regression.mjs && node --test tests/settings-storage.test.mjs tests/homepage-boundaries.test.mjs tests/import-validation.test.mjs tests/course-list-parser.test.mjs tests/import-bridge.test.mjs"
-    },
-    "dependencies": {
-        "xlsx": "https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz"
-    },
-    "uni_modules": {
-        "dependencies": [],
-        "encrypt": []
-    }
+  "name": "curriculum",
+  "private": true,
+  "version": "3.0.0",
+  "description": "移动端课程表：教务系统导入、上课提醒、桌面小组件",
+  "scripts": {
+    "test": "node --test tests/parser.test.mjs tests/bridge.test.mjs tests/data.test.mjs"
+  },
+  "dependencies": {
+    "xlsx": "https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz"
+  }
 }
