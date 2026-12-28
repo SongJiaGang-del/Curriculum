@@ -5,7 +5,10 @@
 // App 按块索取 -> 收齐后恢复原标题。每次读取带一个编号，过期的标题会被忽略。
 
 export const LIMIT = 5 * 1024 * 1024
-const CHUNK = 2000
+// 每块编码后的最大长度。Chromium 会把标题截断到 4096 个字符，而一个汉字编码后占 6 个，
+// 所以必须按编码后的长度切块。个别机型上限更低，收到残缺的块时减半重取，直到 MIN_ROOM。
+const ROOM = 3000
+const MIN_ROOM = 60
 const PREFIX = '__KB'
 
 /* 在教务页面里执行。必须自包含并使用 ES5 语法：它会以源码文本注入，不能引用外部变量，也不能被转译出辅助函数。 */
@@ -20,12 +23,18 @@ function collect(options) {
 	function stop() { if (active()) { state.data = ''; window.__kbReader = null; document.title = originalTitle } }
 	function fail(code, message) { if (active()) say('E', code + '|' + String(message || '').replace(/\s+/g, ' ').slice(0, 300)) }
 	// 标题会折叠空白，所以每块都编码成不含空白的 ASCII JSON。
-	function chunk(offset, size) {
+	// room 是编码后的长度上限；它也写进标题，保证缩小重取时标题一定变化，否则不会触发通知。
+	function chunk(offset, room) {
 		if (!active()) return
-		say('D', offset + ':' + JSON.stringify(state.data.substr(offset, size)).replace(/[\u0000-\u0020\u007f-\uffff]/g, function (ch) {
-			return '\\u' + ('0000' + ch.charCodeAt(0).toString(16)).slice(-4)
-		}))
+		var body = ''
+		for (var at = offset; at < state.data.length; at++) {
+			var piece = JSON.stringify(state.data.charAt(at)).slice(1, -1).replace(/[\u0000-\u0020\u007f-\uffff]/g, escaped)
+			if (body.length + piece.length > room) break
+			body += piece
+		}
+		say('D', offset + ':' + room + ':"' + body + '"')
 	}
+	function escaped(ch) { return '\\u' + ('0000' + ch.charCodeAt(0).toString(16)).slice(-4) }
 
 	function request(method, url, body, done) {
 		var finished = false
@@ -222,7 +231,7 @@ const FAILURES = {
  * run(js) 在教务页面执行脚本；onProgress(0~1)、onDone(payload)、onError(message)。
  */
 export function createReader({ run, onProgress = () => {}, onDone, onError, timeout = 25000, later = setTimeout, cancel = clearTimeout }) {
-	let id = 0, active = false, expected = 0, parts = [], received = 0, timer = null
+	let id = 0, active = false, expected = 0, parts = [], received = 0, room = ROOM, timer = null
 
 	function finish(callback, value) {
 		if (!active) return
@@ -241,13 +250,19 @@ export function createReader({ run, onProgress = () => {}, onDone, onError, time
 	function send(script) {
 		try { run(script) } catch (error) { fail('无法在教务页面上读取，请重新打开后再试。') }
 	}
-	const ask = () => send('if(window.__kbReader)window.__kbReader.chunk(' + received + ',' + CHUNK + ');')
+	const ask = () => send('if(window.__kbReader)window.__kbReader.chunk(' + received + ',' + room + ');')
+	function shrink() {
+		if (room <= MIN_ROOM) return fail('传输的数据不完整，请重试。')
+		room = Math.max(MIN_ROOM, Math.floor(room / 2))
+		watch()
+		ask()
+	}
 
 	return {
 		get active() { return active },
 		start(system) {
 			if (active) return
-			id++; active = true; expected = 0; received = 0; parts = []
+			id++; active = true; expected = 0; received = 0; room = ROOM; parts = []
 			watch()
 			onProgress(0)
 			send(pageScript(id, system))
@@ -271,11 +286,11 @@ export function createReader({ run, onProgress = () => {}, onDone, onError, time
 				watch()
 				return ask()
 			}
-			// 数据块：D<编号>:<偏移>:<JSON 字符串>
-			const cut = value.indexOf(':'), offset = Number(value.slice(0, cut))
-			if (!expected || offset !== received) return // 重复通知
+			// 数据块：D<编号>:<偏移>:<长度上限>:<JSON 字符串>
+			const block = value.match(/^(\d+):(\d+):(.*)$/)
+			if (!expected || !block || Number(block[1]) !== received || Number(block[2]) !== room) return // 重复或过期的通知
 			let part
-			try { part = JSON.parse(value.slice(cut + 1)) } catch (error) { return fail('传输的数据不完整，请重试。') }
+			try { part = JSON.parse(block[3]) } catch (error) { return shrink() } // 标题被截断
 			if (typeof part !== 'string' || !part || received + part.length > expected) return fail('传输的数据不完整，请重试。')
 			parts.push(part)
 			received += part.length

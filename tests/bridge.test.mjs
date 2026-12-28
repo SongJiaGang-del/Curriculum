@@ -2,6 +2,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import vm from 'node:vm'
+import { readFileSync } from 'node:fs'
 import { createReader, pageScript } from '../parser/bridge.js'
 import { parsePayload } from '../parser/index.js'
 import { normalizeSchoolUrl, searchSchools, SCHOOLS, systemFromUrl } from '../parser/schools.js'
@@ -21,10 +22,18 @@ function makeDoc({ rows = [], html = '<html></html>', frames = [], values = {}, 
 const frame = (doc, size = 300) => ({ contentDocument: doc, contentWindow: { document: doc, location: { pathname: '/x' } }, src: 'https://school.example/f', getBoundingClientRect: () => ({ width: size, height: size }) })
 const GRID = ['节次', '星期一', '星期二（9月29日）'], LIST = ['星期', '节次', '课表信息']
 
+// 浏览器内核会截断过长的标题（Chromium 为 4096 个字符），标题没有变化时也不会再通知。
+const TITLE_LIMIT = 4096
 // 运行一次完整读取。routes: { 路径片段: 文本 | null }，parse: 路径片段对应的文档替身。
-async function read({ doc, path = '/portal', routes = {}, docs = {}, system = 'auto', mangle = title => title }) {
+async function read({ doc, path = '/portal', routes = {}, docs = {}, system = 'auto', titleLimit = TITLE_LIMIT, mangle = title => title }) {
 	const calls = [], titles = []
-	let reader
+	let reader, shown = doc.title
+	const notify = value => {
+		const title = mangle(String(value).replace(/\s+/g, ' ').trim().slice(0, titleLimit))
+		if (title === shown) return
+		shown = title
+		queueMicrotask(() => reader.onTitle(title))
+	}
 	const location = { protocol: 'https:', host: 'jw.example.edu.cn', pathname: path }
 	const window = { location }
 	class XMLHttpRequest {
@@ -37,7 +46,7 @@ async function read({ doc, path = '/portal', routes = {}, docs = {}, system = 'a
 		}
 	}
 	class DOMParser { parseFromString(html) { return docs[html] || makeDoc({ html }) } }
-	const page = new Proxy(doc, { set(target, key, value) { target[key] = value; if (key === 'title') { titles.push(value); queueMicrotask(() => reader.onTitle(mangle(String(value).replace(/\s+/g, ' ').trim()))) } return true } })
+	const page = new Proxy(doc, { set(target, key, value) { target[key] = value; if (key === 'title') { titles.push(value); notify(value) } return true } })
 	const sandbox = vm.createContext({ window, document: page, XMLHttpRequest, DOMParser, setTimeout })
 	window.document = page
 	const outcome = await new Promise(resolve => {
@@ -58,6 +67,21 @@ test('普通页面：完整带回内容，空白、中文、表情不变，结�
 	assert.equal(payload.html, html)
 	assert.equal(title, '学生 教务系统')
 	assert.ok(titles.filter(item => item.startsWith('__KBD')).length >= 3)
+})
+test('标题被截断：中文密集的真实课表能完整带回，上限更低的机型自动缩小数据块', async () => {
+	const live = readFileSync(new URL('./fixtures/zhengfang-live-anonymized.html', import.meta.url), 'utf8')
+	for (const html of [live, '<html>' + '课'.repeat(5000) + '</html>']) for (const titleLimit of [4096, 1024, 512, 128]) {
+		const { payload, error, titles } = await read({ doc: makeDoc({ rows: [GRID], html }), titleLimit })
+		assert.equal(error, undefined, '上限 ' + titleLimit)
+		assert.equal(payload.html, html)
+		if (titleLimit === TITLE_LIMIT) assert.ok(titles.every(title => title.length <= TITLE_LIMIT), '正常情况下不应触发截断')
+	}
+})
+test('标题被截断：正方接口返回的课程列表（汉字和引号密集）能完整带回', async () => {
+	const kbList = Array.from({ length: 30 }, (_, index) => ({ kcmc: '大学英语与应用统计学' + index, xm: '欧阳老师', cdmc: '教学楼第三阶梯教室', xqj: '3', xqjmc: '星期三', jcs: '1-2', jc: '1-2节', zcd: '1-8周,9-16周(双)' }))
+	const { payload, error } = await read({ doc: makeDoc({ rows: [GRID], html: '<html>grid</html>', values: { xnm: '2025', xqm: '3' } }), path: '/jwglxt/kbcx/a.html', routes: { cxXsgrkb: JSON.stringify({ kbList }) } })
+	assert.equal(error, undefined)
+	assert.deepEqual(payload.api.courses.kbList, kbList)
 })
 test('正方：任意已登录页面都能读，学年学期取自查询页，不带走个人信息', async () => {
 	const index = makeDoc({ values: { xnm: '2026', xqm: '3' } })

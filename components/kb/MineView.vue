@@ -46,7 +46,7 @@ import store from '@/utils/store.js'
 import { THEMES } from '@/utils/theme.js'
 import { attempt, open } from '@/utils/ui.js'
 defineEmits(['share'])
-const version = '3.0.0'
+const version = '3.0.1'
 const set = patch => attempt(() => store.setSettings(patch))
 const summary = computed(() => {
 	if (!schedule.value) return '导入或手动添加后，会显示在这里'

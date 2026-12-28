@@ -1,7 +1,7 @@
 {
   "name": "curriculum",
   "private": true,
-  "version": "3.0.0",
+  "version": "3.0.1",
   "description": "移动端课程表：教务系统导入、上课提醒、桌面小组件",
   "scripts": {
     "test": "node --test tests/parser.test.mjs tests/bridge.test.mjs tests/data.test.mjs"
