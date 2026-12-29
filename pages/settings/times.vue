@@ -33,7 +33,7 @@ import { onBackPress } from '@dcloudio/uni-app'
 import NavBar from '@/components/kb/NavBar.vue'
 import Snack from '@/components/kb/Snack.vue'
 import store, { state } from '@/utils/store.js'
-import { formatClock, generateClassTimes, longBreaks, parseClock, PERIODS, shiftFrom, validateClassTimes } from '@/utils/times.js'
+import { formatClock, generateClassTimes, longBreaks, parseClock, PERIODS, ruleFor, shiftFrom, validateClassTimes } from '@/utils/times.js'
 import { ask, attempt, back, say, usePage } from '@/utils/ui.js'
 const { isDark } = usePage()
 const copy = value => JSON.parse(JSON.stringify(value))
@@ -46,11 +46,13 @@ function setRule(key, value) {
 	try { list.value = generateClassTimes(rule); problem.value = '' } catch (reason) { problem.value = reason.message }
 }
 function step(key, delta, min, max) { const value = Number(rule[key]) + delta; if (value >= min && value <= max) setRule(key, value) }
+// 逐节改过之后，上面的开始时间、每节时长也跟着变，保证和下面的列表一致。
+function syncRule() { if (!validateClassTimes(list.value)) Object.assign(rule, ruleFor(list.value, rule, true)) }
 function setStart(index, value) {
 	problem.value = ''
 	const moved = shiftFrom(list.value, index, value)
 	if (moved.some(slot => !slot.start || !slot.end)) problem.value = '这样会排到第二天，请重新选择'
-	else list.value = moved
+	else { list.value = moved; syncRule() }
 }
 function setEnd(index, value) {
 	problem.value = ''
@@ -59,6 +61,7 @@ function setEnd(index, value) {
 	// 下课晚了，后面连着的课跟着往后挪。
 	const moved = follows && delta > 0 ? shiftFrom(list.value, index + 1, formatClock(parseClock(next.start) + delta) || next.start) : list.value
 	list.value = moved.map((slot, i) => i === index ? { ...slot, end: value } : slot)
+	syncRule()
 }
 function save() {
 	if (!dirty.value || error.value) return

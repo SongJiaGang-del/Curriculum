@@ -12,8 +12,10 @@
 				<view v-for="n in sections" :key="'t' + n" class="time" :style="{ gridRow: line(n) }">
 					<text class="time-no">{{ n }}</text>
 					<text v-if="classTimes[n - 1]" class="time-at">{{ classTimes[n - 1].start }}</text>
+					<text v-if="classTimes[n - 1]" class="time-at">{{ classTimes[n - 1].end }}</text>
 				</view>
 				<view v-for="n in sections" :key="'r' + n" class="rule" :class="{ last: breaks.includes(n) || n === sections }" :style="{ gridRow: line(n) }" />
+				<view v-for="day in 7" :key="'c' + day" class="divider" :style="{ gridRow: '1 / -1', gridColumn: day + 1 }" />
 				<template v-if="live">
 					<template v-for="day in 7" :key="'d' + day">
 						<view v-for="n in sections" :key="day + '-' + n" class="slot" :class="{ picked: picked === day + '-' + n }" :style="{ gridRow: line(n), gridColumn: day + 1 }" @click="pick(day, n)">
@@ -108,6 +110,7 @@ function pick(day, section) {
 .time-at { color: var(--muted); font-size: 10px; line-height: 1.3; }
 .rule { grid-column: 1 / -1; border-bottom: 1px solid var(--line); }
 .rule.last { border-bottom-color: var(--line-strong); }
+.divider { border-left: 1px solid var(--line); pointer-events: none; }
 .slot { padding: 2px; box-sizing: border-box; }
 .slot-add { display: flex; align-items: center; justify-content: center; height: 100%; border: 1.5px dashed var(--brand); border-radius: 7px; box-sizing: border-box; background: var(--brand-soft); color: var(--brand); }
 .block { position: relative; min-width: 0; padding: 1.5px; box-sizing: border-box; }

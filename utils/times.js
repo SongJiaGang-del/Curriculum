@@ -57,6 +57,53 @@ export function generateClassTimes(rule = DEFAULT_RULE) {
 	return list
 }
 
+/** 在 from–to 之间找最长的间隔作为分界；间隔都不明显时按 clock 分。返回后一时段第一节的下标。 */
+function splitAt(list, from, to, clock) {
+	let best = -1, longest = 25
+	for (let i = 0; i < list.length; i++) {
+		const start = parseClock(list[i].start), gap = i ? start - parseClock(list[i - 1].end) : 1440
+		if (start >= from && start < to && gap >= longest && (best < 0 || gap > longest)) { best = i; longest = gap }
+	}
+	if (best >= 0) return best
+	const index = list.findIndex(slot => parseClock(slot.start) >= clock)
+	return index < 0 ? list.length : index
+}
+
+/** 出现最多的数；current 也并列最多时保留 current。 */
+function mostCommon(numbers, current) {
+	const count = value => numbers.filter(number => number === value).length
+	return numbers.reduce((best, value) => count(value) > count(best) ? value : best, current)
+}
+
+/**
+ * 让规则与实际的上课时间一致。界面、提醒都以 list 为准，规则只是对它的概括，
+ * 所以导入或逐节修改之后要用它重算，否则设置页和课表会显示两套时间。
+ * keepCounts：各时段的节数不变（逐节修改时用）；否则节数或开始时间对不上就重新划分时段。
+ */
+export function ruleFor(list, rule = DEFAULT_RULE, keepCounts = false) {
+	const next = { ...DEFAULT_RULE, ...rule }
+	let counts = PERIODS.map(period => Number(next[period.countKey]))
+	const firsts = () => [0, counts[0], counts[0] + counts[1]]
+	const sameLength = counts.every(count => Number.isInteger(count) && count >= 0) && counts[0] + counts[1] + counts[2] === list.length
+	const fits = sameLength && (keepCounts || PERIODS.every((period, i) => !counts[i] || parseClock(next[period.startKey]) === parseClock(list[firsts()[i]].start)))
+	if (!fits) {
+		const noon = splitAt(list, 690, 900, 720), evening = Math.max(noon, splitAt(list, 1020, 1230, 1080))
+		counts = [noon, evening - noon, list.length - evening]
+	}
+	const starts = firsts(), lengths = [], gaps = []
+	PERIODS.forEach((period, i) => {
+		next[period.countKey] = counts[i]
+		if (counts[i]) next[period.startKey] = list[starts[i]].start
+	})
+	list.forEach((slot, i) => {
+		lengths.push(parseClock(slot.end) - parseClock(slot.start))
+		if (i && !starts.includes(i)) gaps.push(parseClock(slot.start) - parseClock(list[i - 1].end))
+	})
+	next.classMin = mostCommon(lengths, Number(next.classMin))
+	next.breakMin = mostCommon(gaps, Number(next.breakMin))
+	return next
+}
+
 /** 修改某一节的开始时间，同一时段（间隔不足 40 分钟视为连续）后面的课整体平移，时长和课间不变。 */
 export function shiftFrom(list, index, start) {
 	const from = parseClock(list[index]?.start), to = parseClock(start)
