@@ -5,7 +5,7 @@ import { dayAgenda, nextClass, occurrences } from '../utils/agenda.js'
 import { isoOf, termStartFor, weekDates, weekNumber } from '../utils/dates.js'
 import { KEYS, loadData } from '../utils/storage.js'
 import { createStore } from '../utils/store-core.js'
-import { DEFAULT_RULE, generateClassTimes, longBreaks, shiftFrom, validateClassTimes } from '../utils/times.js'
+import { DEFAULT_RULE, generateClassTimes, longBreaks, ruleFor, shiftFrom, validateClassTimes } from '../utils/times.js'
 import { isBackupText, isShareText, parseBackup, parseShareText, toBackupText, toIcs, toShareText } from '../utils/transfer.js'
 
 const range = (a, b) => Array.from({ length: b - a + 1 }, (_, i) => a + i)
@@ -33,6 +33,30 @@ test('作息：生成、停用时段、平移、校验', () => {
 	assert.throws(() => generateClassTimes({ ...DEFAULT_RULE, classMin: 0 }), /每节时长/)
 	assert.throws(() => generateClassTimes({ ...DEFAULT_RULE, eveningStart: '23:00' }), /超出当天/)
 	assert.match(validateClassTimes([{ start: '08:00', end: '09:00' }, { start: '08:30', end: '10:00' }]), /重叠/)
+})
+const school = [['08:30', '09:15'], ['09:20', '10:05'], ['10:25', '11:10'], ['11:15', '12:00'], ['14:00', '14:45'], ['14:50', '15:35'], ['15:55', '16:40'], ['16:45', '17:30'], ['19:00', '19:45'], ['19:50', '20:35']].map(([start, end], i) => ({ section: i + 1, start, end }))
+const schoolRule = { morningStart: '08:30', morningSections: 4, afternoonStart: '14:00', afternoonSections: 4, eveningStart: '19:00', eveningSections: 2, classMin: 45, breakMin: 5 }
+test('作息规则始终概括实际时间：自己设的规则不变，对不上时重新推算', () => {
+	for (const rule of [DEFAULT_RULE, { ...DEFAULT_RULE, afternoonSections: 8, eveningSections: 0 }, { ...DEFAULT_RULE, morningSections: 0 }]) assert.deepEqual(ruleFor(generateClassTimes(rule), rule), rule)
+	assert.deepEqual(ruleFor(school, DEFAULT_RULE), schoolRule)
+	// 节数总和碰巧相同也不能沿用。
+	assert.deepEqual(ruleFor(school, { ...DEFAULT_RULE, eveningSections: 1 }), schoolRule)
+	assert.deepEqual(ruleFor(school.slice(4, 8), DEFAULT_RULE), { ...schoolRule, morningStart: '08:00', morningSections: 0, eveningStart: '18:30', eveningSections: 0 })
+	// 晚饭间隔不长时按钟点分。
+	const short = generateClassTimes({ ...schoolRule, eveningStart: '17:50' })
+	assert.deepEqual([ruleFor(short.slice(0, 8), {}).eveningSections, ruleFor(school.slice(0, 8).concat({ start: '18:00', end: '18:45' }), {}).eveningSections], [0, 1])
+	// 逐节修改：下午第一节推迟，时段的开始时间跟着变，节数不变。
+	assert.deepEqual(ruleFor(shiftFrom(times, 5, '14:00'), DEFAULT_RULE, true), { ...DEFAULT_RULE, afternoonStart: '14:00' })
+})
+test('导入学校作息后设置页与课表一致，能一起撤销；旧版本留下的不一致读取时纠正', () => {
+	const s = store(), undo = s.importCourses({ name: '新课表', courses: [make('物理', 2, 5, 6, [1])], classTimes: school })
+	assert.deepEqual([s.state.classTimes, s.state.rule, s.kv.get(KEYS.rule)], [school, schoolRule, schoolRule])
+	undo()
+	assert.deepEqual([s.state.classTimes, s.state.rule], [times, DEFAULT_RULE])
+	const stale = loadData(memory({ [KEYS.version]: 3, [KEYS.classTimes]: school, [KEYS.rule]: DEFAULT_RULE })).data
+	assert.deepEqual([stale.classTimes, stale.rule], [school, schoolRule])
+	s.restore({ schedules: [], activeId: '', classTimes: school, rule: null, schools: [] }, 'replace')
+	assert.deepEqual(s.state.rule, schoolRule)
 })
 test('教室拆成楼名和门牌号', () => {
 	const cases = { '现代教育技术中心楼 504B': ['504B', '现代教育技术中心楼'], '敬业楼南105': ['南105', '敬业楼'], '创新楼130': ['130', '创新楼'], '教1-203': ['203', '教1'], 'A101': ['A101', ''], '田径场': ['田径场', ''], '': ['', ''] }

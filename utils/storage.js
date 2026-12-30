@@ -1,7 +1,7 @@
 // 本机存储：键名沿用 2.x，升级后原有课表直接可用。
 import { cleanCourse, assignColors, newId } from './courses.js'
 import { addDays, isoOf, parseIso, termStartFor, weekNumber } from './dates.js'
-import { DEFAULT_RULE, generateClassTimes, validateClassTimes } from './times.js'
+import { DEFAULT_RULE, generateClassTimes, ruleFor, validateClassTimes } from './times.js'
 
 export const DATA_VERSION = 3
 export const KEYS = {
@@ -76,7 +76,8 @@ export function loadData(kv, today = new Date()) {
 	const data = {
 		schedules, classTimes, settings,
 		activeId: schedules.some(item => item.id === activeId) ? activeId : schedules[0]?.id || '',
-		rule: { ...DEFAULT_RULE, ...(kv.get(KEYS.rule) || {}) },
+		// 3.0.1 及以前导入课表时没有更新规则，读取时一并纠正。
+		rule: ruleFor(classTimes, kv.get(KEYS.rule) || {}),
 		remind: { ...DEFAULT_REMIND, ...(kv.get(KEYS.remind) || {}) },
 		schools: Array.isArray(kv.get(KEYS.schools)) ? kv.get(KEYS.schools).filter(item => item?.id && item?.name && item?.url) : []
 	}

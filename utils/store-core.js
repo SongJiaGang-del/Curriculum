@@ -2,7 +2,7 @@
 import { applyDiff, assignColors, cleanCourse, newId } from './courses.js'
 import { isoOf, parseIso } from './dates.js'
 import { KEYS, cleanSchedule, loadData } from './storage.js'
-import { validateClassTimes } from './times.js'
+import { ruleFor, validateClassTimes } from './times.js'
 
 const copy = value => JSON.parse(JSON.stringify(value))
 
@@ -89,7 +89,7 @@ export function createStore(reactive, kv) {
 		/** 导入：entries 来自 diffCourses，写进已有课表；否则 courses 建成新课表。返回撤销函数。 */
 		importCourses({ id, entries, ignored, name, courses, termStart, classTimes }) {
 			if (classTimes?.length) { const error = validateClassTimes(classTimes); if (error) throw new Error(error) }
-			return undoable(['schedules', 'activeId', 'classTimes'], () => {
+			return undoable(['schedules', 'activeId', 'classTimes', 'rule'], () => {
 				const target = id && find(id), schedules = copy(state.schedules)
 				const raw = target ? { ...copy(target), courses: applyDiff(entries, ignored) } : { name, courses }
 				const { schedule, dropped: bad } = cleanSchedule(raw)
@@ -98,13 +98,13 @@ export function createStore(reactive, kv) {
 				schedule.updatedAt = new Date().toISOString()
 				if (target) schedules[schedules.findIndex(item => item.id === id)] = schedule
 				else schedules.unshift(schedule)
-				save({ schedules, activeId: schedule.id, ...(classTimes?.length ? { classTimes } : {}) })
+				save({ schedules, activeId: schedule.id, ...(classTimes?.length ? { classTimes, rule: ruleFor(classTimes, state.rule) } : {}) })
 			})
 		},
 		setClassTimes(classTimes, rule) {
 			const error = validateClassTimes(classTimes)
 			if (error) throw new Error(error)
-			save({ classTimes: classTimes.map((slot, i) => ({ section: i + 1, start: slot.start, end: slot.end })), ...(rule ? { rule } : {}) })
+			save({ classTimes: classTimes.map((slot, i) => ({ section: i + 1, start: slot.start, end: slot.end })), rule: ruleFor(classTimes, rule || state.rule) })
 		},
 		setSettings(patch) { save({ settings: { ...state.settings, ...patch } }) },
 		setRemind(patch) { save({ remind: { ...state.remind, ...patch } }) },
@@ -118,7 +118,8 @@ export function createStore(reactive, kv) {
 		/** mode: merge 加到现有课表后面 / replace 全部换成备份里的。返回撤销函数。 */
 		restore(backup, mode) {
 			return undoable(['schedules', 'activeId', 'classTimes', 'rule', 'schools', 'settings'], () => {
-				if (mode === 'replace') return save({ schedules: backup.schedules, activeId: backup.activeId, classTimes: backup.classTimes || state.classTimes, rule: backup.rule || state.rule, schools: backup.schools, settings: { ...state.settings, theme: backup.theme || state.settings.theme } })
+				const classTimes = backup.classTimes || state.classTimes
+				if (mode === 'replace') return save({ schedules: backup.schedules, activeId: backup.activeId, classTimes, rule: ruleFor(classTimes, backup.rule || state.rule), schools: backup.schools, settings: { ...state.settings, theme: backup.theme || state.settings.theme } })
 				const ids = new Set(state.schedules.map(item => item.id))
 				const extra = backup.schedules.map(item => ids.has(item.id) ? { ...item, id: newId() } : item)
 				save({ schedules: copy(state.schedules).concat(extra), activeId: state.activeId || extra[0]?.id || '' })
